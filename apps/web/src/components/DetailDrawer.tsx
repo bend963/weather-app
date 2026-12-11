@@ -1,17 +1,19 @@
 "use client";
 
-import type { DailyForecast, HourlyForecast, ModelRun, Units } from "@weather/api-types";
+import type { DailyForecast, DayPeriod, HourlyForecast, ModelRun, Units } from "@weather/api-types";
 import { useEffect } from "react";
 import {
   confidenceLabel,
   formatCycle,
   formatDate,
   formatDayTime,
+  formatHour,
   formatPercent,
   formatPrecip,
   formatTemp,
   formatWind,
 } from "@/lib/format";
+import { WeatherIcon } from "./WeatherIcon";
 
 export type DrawerItem = { kind: "day"; day: DailyForecast } | { kind: "hour"; hour: HourlyForecast };
 
@@ -95,7 +97,66 @@ function Histogram({
         <span>{formatTemp(edges[edges.length - 1])}</span>
       </div>
       <p className="sr-only">
-        {fromPercentiles ? "Highs" : "Member highs"} range from {formatTemp(edges[0])} to {formatTemp(edges[edges.length - 1])} {unit}
+        {fromPercentiles ? "Highs" : "Member highs"} range from {formatTemp(edges[0])} to{" "}
+        {formatTemp(edges[edges.length - 1])} {unit}
+      </p>
+    </div>
+  );
+}
+
+/** 8 AM, noon, 4 PM and 8 PM side by side, each with its own column. */
+export function DayPeriods({ periods, units, timeZone }: { periods: DayPeriod[]; units: Units; timeZone: string }) {
+  const first = periods[0];
+  if (!first) return null;
+  const wet = units.precipitation === "in" ? 0.01 : 0.25;
+  const rows: { label: string; value: (p: DayPeriod) => string; rain?: boolean }[] = [
+    { label: "Rain", value: (p) => formatPrecip(p.precip_median, units.precipitation), rain: true },
+    { label: "Humidity", value: (p) => (p.humidity == null ? "–" : `${p.humidity}%`) },
+    { label: "Dew pt", value: (p) => formatTemp(p.dewpoint) },
+  ];
+  const cols = { gridTemplateColumns: `4.25rem repeat(${periods.length}, minmax(0, 1fr))` };
+  return (
+    <div>
+      <h4 className="label">Through the day</h4>
+      <div className="mt-2 text-sm" role="table" aria-label="Forecast through the day">
+        <div role="row" className="grid items-start border-b border-line pb-2" style={cols}>
+          <span role="columnheader">
+            <span className="sr-only">Time</span>
+          </span>
+          {periods.map((p) => (
+            <div
+              key={p.time}
+              role="columnheader"
+              className="flex flex-col items-center gap-1 text-center"
+              title={p.condition.label}
+            >
+              <span className="text-xs text-muted">{formatHour(p.time, timeZone)}</span>
+              <WeatherIcon code={p.condition.code} size={24} />
+              <span className="text-[15px] font-medium">{formatTemp(p.temperature)}</span>
+              <span className="text-[11px] leading-tight text-muted">{p.condition.label}</span>
+            </div>
+          ))}
+        </div>
+        {rows.map((r) => (
+          <div key={r.label} role="row" className="grid border-b border-line py-1.5 last:border-0" style={cols}>
+            <span role="rowheader" className="text-muted">
+              {r.label}
+            </span>
+            {periods.map((p) => (
+              <span
+                key={p.time}
+                role="cell"
+                className={`text-center tabular-nums ${r.rain && (p.precip_median ?? 0) >= wet ? "text-rain" : ""}`}
+              >
+                {r.value(p)}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-faint">
+        Rain is the median total for the 4 hours around each time ({formatHour(first.rain_start, timeZone)}–
+        {formatHour(first.rain_end, timeZone)} for {formatHour(first.time, timeZone)}).
       </p>
     </div>
   );
@@ -154,6 +215,7 @@ export function DetailDrawer({
                 {item.day.condition.label}. {item.day.confidence.temperature_summary}.{" "}
                 {item.day.confidence.precipitation_summary}.
               </p>
+              <DayPeriods periods={item.day.periods ?? []} units={units} timeZone={timeZone} />
               <Percentiles title="High" {...item.day.high} />
               <Percentiles title="Low" {...item.day.low} />
               {item.day.high_distribution && (

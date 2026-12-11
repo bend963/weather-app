@@ -204,6 +204,7 @@ def get_forecast(
 
     forecast = read_model.load_grid_forecast(session, location.weather_grid_point_id, run)
     presenter = ForecastPresenter(presentation)
+    periods = presenter.day_periods(forecast)
     today = now.astimezone(ZoneInfo(location.timezone)).date()
     return schemas.Forecast(
         status="ok",
@@ -212,7 +213,7 @@ def get_forecast(
         model_run=model_run(run),
         current=presenter.current(forecast, now, observation),
         hourly=[presenter.hourly(h) for h in select_hours(forecast, now, hours)],
-        daily=[presenter.daily(d) for d in select_days(forecast, today)],
+        daily=[presenter.daily(d, periods.get(d.local_date)) for d in select_days(forecast, today)],
         rain_outlook=presenter.rain_outlook(forecast, now),
         summary=presenter.summary(forecast, now),
     )
