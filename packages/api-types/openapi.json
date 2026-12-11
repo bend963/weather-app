@@ -353,6 +353,13 @@
             ],
             "title": "Members"
           },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/DayPeriod"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
           "precip_amount": {
             "$ref": "#/components/schemas/Spread"
           },
@@ -430,6 +437,109 @@
           "precipitation_summary"
         ],
         "title": "DayConfidence",
+        "type": "object"
+      },
+      "DayPeriod": {
+        "description": "One time of day in a day's detail view (8 AM, noon, 4 PM, 8 PM).",
+        "properties": {
+          "cloud_cover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud Cover"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/Condition"
+          },
+          "dewpoint": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dewpoint"
+          },
+          "humidity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity"
+          },
+          "precip_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precip Median"
+          },
+          "precip_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precip Probability"
+          },
+          "rain_end": {
+            "format": "date-time",
+            "title": "Rain End",
+            "type": "string"
+          },
+          "rain_start": {
+            "format": "date-time",
+            "title": "Rain Start",
+            "type": "string"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "time": {
+            "format": "date-time",
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time",
+          "temperature",
+          "dewpoint",
+          "humidity",
+          "cloud_cover",
+          "precip_median",
+          "precip_probability",
+          "rain_start",
+          "rain_end",
+          "condition"
+        ],
+        "title": "DayPeriod",
         "type": "object"
       },
       "Distribution": {

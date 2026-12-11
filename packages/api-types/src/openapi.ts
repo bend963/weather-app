@@ -271,6 +271,8 @@ export interface components {
             member_precip?: number[] | null;
             /** Members */
             members: number | null;
+            /** Periods */
+            periods?: components["schemas"]["DayPeriod"][];
             precip_amount: components["schemas"]["Spread"];
             /** Precip Exceedance */
             precip_exceedance: {
@@ -289,6 +291,40 @@ export interface components {
             temperature: components["schemas"]["Confidence"];
             /** Temperature Summary */
             temperature_summary: string;
+        };
+        /**
+         * DayPeriod
+         * @description One time of day in a day's detail view (8 AM, noon, 4 PM, 8 PM).
+         */
+        DayPeriod: {
+            /** Cloud Cover */
+            cloud_cover: number | null;
+            condition: components["schemas"]["Condition"];
+            /** Dewpoint */
+            dewpoint: number | null;
+            /** Humidity */
+            humidity: number | null;
+            /** Precip Median */
+            precip_median: number | null;
+            /** Precip Probability */
+            precip_probability: number | null;
+            /**
+             * Rain End
+             * Format: date-time
+             */
+            rain_end: string;
+            /**
+             * Rain Start
+             * Format: date-time
+             */
+            rain_start: string;
+            /** Temperature */
+            temperature: number | null;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
         };
         /** Distribution */
         Distribution: {
