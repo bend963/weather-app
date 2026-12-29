@@ -102,3 +102,31 @@ export function confidenceLabel(level: string | null | undefined) {
   if (!level) return "Unknown";
   return `${level[0]!.toUpperCase()}${level.slice(1)}`;
 }
+
+/** Snow depth: tenths under 1, whole numbers above ("0.4″", "3″", "8 cm"). */
+export function formatSnow(value: number | null | undefined, unit: "in" | "cm") {
+  if (value == null) return "–";
+  const n = value < 0.95 ? (Math.round(value * 10) / 10).toString() : Math.round(value).toString();
+  return unit === "in" ? `${n}″` : `${n} cm`;
+}
+
+/** A snow range such as "1–3″"; a single value when both ends round the same. */
+export function formatSnowRange(lo: number | null | undefined, hi: number | null | undefined, unit: "in" | "cm") {
+  const a = formatSnow(lo, unit);
+  const b = formatSnow(hi, unit);
+  if (a === b) return a;
+  return `${a.replace("″", "").replace(" cm", "")}–${b}`;
+}
+
+/** Whether a snowfall forecast is worth showing: a real chance of measurable snow. */
+export function showsSnow(s: { chance?: number | null; p90?: number | null } | null | undefined) {
+  return !!s && (s.chance ?? 0) >= 0.1 && (s.p90 ?? 0) >= 0.1;
+}
+
+/**
+ * Whether the daily strip shows a snow range: snow more likely than not, or a
+ * likely range reaching half an inch (1 cm). Lighter chances stay in the drawer.
+ */
+export function stripSnow(s: { chance?: number | null; p75?: number | null; unit: "in" | "cm" }) {
+  return (s.chance ?? 0) >= 0.5 || (s.p75 ?? 0) >= (s.unit === "in" ? 0.5 : 1);
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { DailyForecast, DayPeriod, HourlyForecast, ModelRun, Units } from "@weather/api-types";
+import type { DailyForecast, DayPeriod, HourlyForecast, ModelRun, Snowfall, Units } from "@weather/api-types";
 import { useEffect } from "react";
 import {
   confidenceLabel,
@@ -10,7 +10,10 @@ import {
   formatHour,
   formatPercent,
   formatPrecip,
+  formatSnow,
+  formatSnowRange,
   formatTemp,
+  showsSnow,
   formatWind,
 } from "@/lib/format";
 import { WeatherIcon } from "./WeatherIcon";
@@ -31,6 +34,32 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="flex justify-between gap-4 border-b border-line py-1.5 text-sm last:border-0">
       <dt className="text-muted">{label}</dt>
       <dd className="text-right">{value}</dd>
+    </div>
+  );
+}
+
+function SnowSection({ snow, day }: { snow: Snowfall; day: boolean }) {
+  const u = snow.unit;
+  const pct = (x: number | null | undefined) => formatPercent(x);
+  return (
+    <div>
+      <h4 className="label">Snow</h4>
+      <dl className="mt-1">
+        <Row label={`Chance (≥ ${u === "in" ? "0.1″" : "0.25 cm"})`} value={pct(snow.chance)} />
+        {day && <Row label={`Chance (≥ ${u === "in" ? "1″" : "2.5 cm"})`} value={pct(snow.chance_1in)} />}
+        <Row label="Likely (middle half)" value={formatSnowRange(snow.p25, snow.p75, u)} />
+        <Row label="Median" value={formatSnow(snow.p50, u)} />
+        <Row label="Range (P10–P90)" value={formatSnowRange(snow.p10, snow.p90, u)} />
+        <Row
+          label="Scenarios: snow · rain · dry"
+          value={`${pct(snow.chance)} · ${pct(snow.rain_chance)} · ${pct(snow.dry_chance)}`}
+        />
+      </dl>
+      <p className="mt-1 text-xs text-faint">
+        Snow depth from the melted-water forecast, with a ratio that rises as it gets colder (about 5:1 near
+        freezing to 25:1 in deep cold). Snowfall, not what stays on the ground.
+        {(snow.mix_chance ?? 0) >= 0.05 && ` ${pct(snow.mix_chance)} of scenarios have both rain and snow.`}
+      </p>
     </div>
   );
 }
@@ -226,13 +255,14 @@ export function DetailDrawer({
                 />
               )}
               <div>
-                <h4 className="label">Rain</h4>
+                <h4 className="label">{showsSnow(item.day.snowfall) ? "Precipitation (melted)" : "Rain"}</h4>
                 <dl className="mt-1">
                   <Row label="Chance (≥ 0.01″)" value={formatPercent(item.day.precip_probability)} />
                   <Row label="Median total" value={formatPrecip(item.day.precip_amount.p50, units.precipitation)} />
                   <Row label="High-end (P90)" value={formatPrecip(item.day.precip_amount.p90, units.precipitation)} />
                 </dl>
               </div>
+              {showsSnow(item.day.snowfall) && item.day.snowfall && <SnowSection snow={item.day.snowfall} day />}
               <Exceedance probs={item.day.precip_exceedance} units={units} />
               <div>
                 <h4 className="label">Peak wind</h4>
@@ -253,13 +283,16 @@ export function DetailDrawer({
               <p className="text-sm">{item.hour.condition.label}</p>
               <Percentiles title="Temperature" {...item.hour.temperature} />
               <div>
-                <h4 className="label">Rain</h4>
+                <h4 className="label">{showsSnow(item.hour.snowfall) ? "Precipitation (melted)" : "Rain"}</h4>
                 <dl className="mt-1">
                   <Row label="Chance (≥ 0.01″)" value={formatPercent(item.hour.precip_probability)} />
                   <Row label="Median" value={formatPrecip(item.hour.precip_amount.p50, units.precipitation)} />
                   <Row label="High-end (P90)" value={formatPrecip(item.hour.precip_amount.p90, units.precipitation)} />
                 </dl>
               </div>
+              {showsSnow(item.hour.snowfall) && item.hour.snowfall && (
+                <SnowSection snow={item.hour.snowfall} day={false} />
+              )}
               <Exceedance probs={item.hour.precip_exceedance} units={units} />
               <div>
                 <h4 className="label">Wind</h4>
