@@ -388,6 +388,16 @@
             ],
             "title": "Precip Probability"
           },
+          "snowfall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Snowfall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "wind_max": {
             "$ref": "#/components/schemas/Spread"
           }
@@ -907,6 +917,16 @@
               }
             ],
             "title": "Precip Probability"
+          },
+          "snowfall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Snowfall"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "temperature": {
             "$ref": "#/components/schemas/Range"
@@ -1450,6 +1470,168 @@
           "p90"
         ],
         "title": "Range",
+        "type": "object"
+      },
+      "Snowfall": {
+        "description": "Snow depth worked out from the liquid forecast (forecast/snow.py).\n\nAmounts are snow depth in inches when precipitation is in inches, else\ncentimeters. Chances are shares of the forecast's scenarios: snow is at\nleast 0.1 in of snow, rain at least 0.01 in of rain, dry under 0.01 in of\neither. A mixed scenario counts as both snow and rain.",
+        "properties": {
+          "chance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chance"
+          },
+          "chance_1in": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chance 1In"
+          },
+          "dry_chance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dry Chance"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "mix_chance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mix Chance"
+          },
+          "p10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10"
+          },
+          "p25": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P25"
+          },
+          "p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50"
+          },
+          "p75": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P75"
+          },
+          "p90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90"
+          },
+          "rain_chance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rain Chance"
+          },
+          "snow_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snow Share"
+          },
+          "unit": {
+            "enum": [
+              "in",
+              "cm"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "p10",
+          "p25",
+          "p50",
+          "p75",
+          "p90",
+          "mean",
+          "chance",
+          "chance_1in",
+          "rain_chance",
+          "mix_chance",
+          "dry_chance",
+          "snow_share"
+        ],
+        "title": "Snowfall",
         "type": "object"
       },
       "Spread": {

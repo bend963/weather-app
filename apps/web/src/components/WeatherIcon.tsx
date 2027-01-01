@@ -94,6 +94,22 @@ export function WeatherIcon({ code, size = 24, className = "" }: { code: string;
         </>
       );
       break;
+    case "mix":
+    case "chance-mix":
+      // Rain and snow: one drop between two flakes.
+      body = (
+        <>
+          <Cloud y={-3} />
+          <g className="stroke-rain">
+            <line x1="13" y1="19.5" x2="12" y2="22" />
+          </g>
+          <g className="fill-rain stroke-none">
+            <circle cx="8.5" cy="21" r="0.9" />
+            <circle cx="16.5" cy="21" r="0.9" />
+          </g>
+        </>
+      );
+      break;
     default:
       body = <Cloud y={-1} />;
   }

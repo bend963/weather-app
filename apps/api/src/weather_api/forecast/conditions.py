@@ -47,29 +47,34 @@ def sky_condition(
     temperature_c: float | None,
     daytime: bool = True,
     hours: int = 1,
+    snow_share: float | None = None,
 ) -> Condition:
     """Summarize a forecast period as one condition.
 
     precip_amount_mm is the median amount over the period, hours its length;
-    rates are what distinguish rain from heavy rain.
+    rates are what distinguish rain from heavy rain. snow_share is the share
+    of the period's expected precipitation that falls as snow (snow.py), worked
+    out from the hours it falls in; without it, temperature_c decides.
     """
     pop = precip_probability or 0.0
     amount = precip_amount_mm or 0.0
     rate = amount / max(hours, 1)
-    frozen = temperature_c is not None and temperature_c <= 0.5
+    kind = precip_kind(snow_share, temperature_c)
 
     if pop >= 0.5 and amount >= 0.1:
-        if frozen:
+        if kind == "snow":
             return Condition("snow", "Snow")
+        if kind == "mix":
+            return Condition("mix", "Rain and snow")
         if rate >= 4.0:
             return Condition("heavy-rain", "Heavy rain")
         return Condition("rain", "Rain")
     if pop >= 0.3:
-        return (
-            Condition("chance-snow", "Chance of snow")
-            if frozen
-            else Condition("chance-rain", "Chance of showers")
-        )
+        if kind == "snow":
+            return Condition("chance-snow", "Chance of snow")
+        if kind == "mix":
+            return Condition("chance-mix", "Chance of rain or snow")
+        return Condition("chance-rain", "Chance of showers")
 
     cloud = cloud_cover if cloud_cover is not None else 0.5
     if cloud < 0.15:
@@ -89,6 +94,23 @@ def sky_condition(
     if cloud < 0.9:
         return Condition("mostly-cloudy", "Mostly cloudy")
     return Condition("cloudy", "Cloudy")
+
+
+# Snow share bounds: at or above SNOW_SHARE_SNOW it's snow, at or below
+# SNOW_SHARE_RAIN it's rain, in between a mix.
+SNOW_SHARE_SNOW = 0.7
+SNOW_SHARE_RAIN = 0.3
+
+
+def precip_kind(snow_share: float | None, temperature_c: float | None) -> str:
+    """ "snow", "mix" or "rain" for a period's precipitation."""
+    if snow_share is None:
+        return "snow" if temperature_c is not None and temperature_c <= 0.5 else "rain"
+    if snow_share >= SNOW_SHARE_SNOW:
+        return "snow"
+    if snow_share > SNOW_SHARE_RAIN:
+        return "mix"
+    return "rain"
 
 
 def relative_humidity(temperature_c: float, dewpoint_c: float) -> float:

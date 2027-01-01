@@ -14,6 +14,7 @@ from weather_api.forecast.conditions import (
     Condition,
     feels_like,
     is_daytime,
+    precip_kind,
     relative_humidity,
     sky_condition,
 )
@@ -123,6 +124,7 @@ class ForecastPresenter:
                 p50=self.mm(h.precip_p50_mm), p90=self.mm(h.precip_p90_mm)
             ),
             precip_exceedance=h.raw_summary.get("precip_exceedance"),
+            snowfall=self.snowfall(h.raw_summary.get("snow")),
             cloud_cover=h.cloud_cover_p50,
             condition=self._hour_condition(h),
             confidence=schemas.Confidence(
@@ -137,6 +139,7 @@ class ForecastPresenter:
             precip_amount_mm=h.raw_summary.get("precip_mean_mm", h.precip_p50_mm),
             temperature_c=h.temperature_p50_c,
             daytime=is_daytime(self.p.latitude, self.p.longitude, h.forecast_time),
+            snow_share=_snow_share(h.raw_summary),
         )
         return schemas.Condition(code=c.code, label=c.label)
 
@@ -207,8 +210,11 @@ class ForecastPresenter:
                 raw.get("member_precip_mm"), d.precip_probability
             ),
             precip_amount_mm=d.precip_p50_mm,
+            # Runs ingested before snowfall was worked out fall back to the
+            # day's median high.
             temperature_c=d.high_p50_c,
             hours=24,
+            snow_share=_snow_share(raw),
         )
         dist = raw.get("high_distribution_c")
         return schemas.DailyForecast(
@@ -224,6 +230,7 @@ class ForecastPresenter:
                 p50=self.mm(d.precip_p50_mm), p90=self.mm(d.precip_p90_mm)
             ),
             precip_exceedance=raw.get("precip_exceedance"),
+            snowfall=self.snowfall(raw.get("snow")),
             wind_max=schemas.Spread(p50=self.w(d.wind_max_p50_mps), p90=self.w(d.wind_max_p90_mps)),
             condition=schemas.Condition(code=c.code, label=c.label),
             confidence=self._day_confidence(d),
@@ -244,6 +251,33 @@ class ForecastPresenter:
             members=raw.get("members"),
             from_percentiles=bool(raw.get("from_percentiles")),
             periods=periods or [],
+        )
+
+    def snowfall(self, s: dict | None) -> schemas.Snowfall | None:  # type: ignore[type-arg]
+        if not s:
+            return None
+        metric = self.p.units.precipitation == "mm"
+        pct = s.get("snow_mm") or {}
+
+        def depth(mm: float | None) -> float | None:
+            if mm is None:
+                return None
+            return round(mm / 10, 1) if metric else round(mm / 25.4, 1)
+
+        return schemas.Snowfall(
+            unit="cm" if metric else "in",
+            p10=depth(pct.get("p10")),
+            p25=depth(pct.get("p25")),
+            p50=depth(pct.get("p50")),
+            p75=depth(pct.get("p75")),
+            p90=depth(pct.get("p90")),
+            mean=depth(s.get("snow_mean_mm")),
+            chance=s.get("snow_chance"),
+            chance_1in=s.get("snow_chance_1in"),
+            rain_chance=s.get("rain_chance"),
+            mix_chance=s.get("mix_chance"),
+            dry_chance=s.get("dry_chance"),
+            snow_share=s.get("snow_share"),
         )
 
     def _members_precip(self, values_mm: list[float] | None) -> list[float] | None:
@@ -418,7 +452,7 @@ class ForecastPresenter:
                 expected_amount=self.mm(expected),
                 high_end_amount=self.mm(high_end),
             ),
-            summary=f"Rain likely {_describe_window(start, end, self.local(now))}",
+            summary=f"{_window_kind(window)} likely {_describe_window(start, end, self.local(now))}",
             horizon_hours=horizon,
         )
 
@@ -475,6 +509,26 @@ def _describe_window(start: datetime, end: datetime, now: datetime) -> str:
     if start.date() == end.date():
         return f"{day_name(start)}, {hour(start)}–{hour(end)}"
     return f"{day_name(start)} {hour(start)} to {day_name(end)} {hour(end)}"
+
+
+def _window_kind(window: list[HourlyPoint]) -> str:
+    """ "Rain", "Snow" or "Rain and snow" for a wet window, by expected amounts."""
+    liquid = snow_liquid = 0.0
+    for h in window:
+        share = _snow_share(h.raw_summary)
+        amount = h.raw_summary.get("precip_mean_mm", 0.0) or 0.0
+        if share is None:
+            share = 1.0 if precip_kind(None, h.temperature_p50_c) == "snow" else 0.0
+        liquid += amount
+        snow_liquid += amount * share
+    kind = precip_kind(snow_liquid / liquid if liquid > 0 else None, None)
+    return {"snow": "Snow", "mix": "Rain and snow"}.get(kind, "Rain")
+
+
+def _snow_share(raw: dict) -> float | None:  # type: ignore[type-arg]
+    """The stored snow share, or None (temperature decides) for older runs."""
+    s = raw.get("snow")
+    return s.get("snow_share") if s else None
 
 
 def _round(x: float | None) -> float | None:

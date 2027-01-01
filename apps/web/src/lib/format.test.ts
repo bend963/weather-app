@@ -53,3 +53,18 @@ describe("format", () => {
     expect(formatCycle("2026-10-07T20:00:00-04:00")).toBe("00Z Oct 8");
   });
 });
+
+describe("snow formatting", () => {
+  it("uses tenths under an inch and whole numbers above", async () => {
+    const { formatSnow, formatSnowRange, showsSnow, stripSnow } = await import("./format");
+    expect(stripSnow({ chance: 0.3, p75: 0.2, unit: "in" })).toBe(false);
+    expect(stripSnow({ chance: 0.6, p75: 0.2, unit: "in" })).toBe(true);
+    expect(formatSnow(0.44, "in")).toBe("0.4″");
+    expect(formatSnow(3.4, "in")).toBe("3″");
+    expect(formatSnow(8.2, "cm")).toBe("8 cm");
+    expect(formatSnowRange(0, 3.2, "in")).toBe("0–3″");
+    expect(formatSnowRange(2.1, 2.4, "in")).toBe("2″");
+    expect(showsSnow({ chance: 0.05, p90: 0 })).toBe(false);
+    expect(showsSnow({ chance: 0.3, p90: 1.2 })).toBe(true);
+  });
+});

@@ -1,5 +1,5 @@
 import type { DailyForecast } from "@weather/api-types";
-import { formatPop, formatTemp, relativeDay } from "@/lib/format";
+import { formatPop, formatSnowRange, formatTemp, relativeDay, stripSnow } from "@/lib/format";
 import { WeatherIcon } from "./WeatherIcon";
 
 const BAR_H = 84;
@@ -36,7 +36,7 @@ export function DailyStrip({
             <button
               onClick={() => onSelect(d)}
               className="flex w-[68px] flex-col items-center gap-1.5 rounded-xl py-2 hover:bg-surface-2"
-              aria-label={`${relativeDay(d.date, today)}: high ${formatTemp(d.high.p50)}, low ${formatTemp(d.low.p50)}, ${formatPop(d.precip_probability)} chance of rain`}
+              aria-label={`${relativeDay(d.date, today)}: high ${formatTemp(d.high.p50)}, low ${formatTemp(d.low.p50)}, ${formatPop(d.precip_probability)} chance of ${d.condition.code.includes("snow") || d.condition.code.includes("mix") ? "precipitation" : "rain"}${d.snowfall && stripSnow(d.snowfall) ? `, ${formatSnowRange(d.snowfall.p25, d.snowfall.p75, d.snowfall.unit)} of snow likely` : ""}`}
             >
               <span className="text-xs font-medium">{relativeDay(d.date, today)}</span>
               <WeatherIcon code={d.condition.code} size={24} />
@@ -58,6 +58,11 @@ export function DailyStrip({
               <span className={`text-xs ${(d.precip_probability ?? 0) >= 0.2 ? "text-rain" : "text-faint"}`}>
                 {formatPop(d.precip_probability)}
               </span>
+              {d.snowfall && stripSnow(d.snowfall) && (
+                <span className="text-xs font-medium text-rain" title="Likely snowfall (middle half of scenarios)">
+                  ❄ {formatSnowRange(d.snowfall.p25, d.snowfall.p75, d.snowfall.unit)}
+                </span>
+              )}
             </button>
           </li>
         ))}

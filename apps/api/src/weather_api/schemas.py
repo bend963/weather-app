@@ -113,6 +113,31 @@ class Spread(BaseModel):
     p90: float | None
 
 
+class Snowfall(BaseModel):
+    """Snow depth worked out from the liquid forecast (forecast/snow.py).
+
+    Amounts are snow depth in inches when precipitation is in inches, else
+    centimeters. Chances are shares of the forecast's scenarios: snow is at
+    least 0.1 in of snow, rain at least 0.01 in of rain, dry under 0.01 in of
+    either. A mixed scenario counts as both snow and rain.
+    """
+
+    unit: Literal["in", "cm"]
+    p10: float | None
+    p25: float | None
+    p50: float | None
+    p75: float | None
+    p90: float | None
+    mean: float | None
+    chance: float | None
+    chance_1in: float | None
+    rain_chance: float | None
+    mix_chance: float | None
+    dry_chance: float | None
+    # Share of the expected precipitation that falls as snow; None when dry.
+    snow_share: float | None
+
+
 class Confidence(BaseModel):
     """Ensemble agreement. Not a calibrated probability of being correct."""
 
@@ -170,6 +195,8 @@ class HourlyForecast(BaseModel):
     precip_probability: float | None
     precip_amount: Spread
     precip_exceedance: dict[str, float] | None
+    # None for runs ingested before snowfall was worked out.
+    snowfall: Snowfall | None = None
     cloud_cover: float | None
     condition: Condition
     confidence: Confidence
@@ -211,6 +238,8 @@ class DailyForecast(BaseModel):
     precip_probability: float | None
     precip_amount: Spread
     precip_exceedance: dict[str, float] | None
+    # None for runs ingested before snowfall was worked out.
+    snowfall: Snowfall | None = None
     wind_max: Spread
     condition: Condition
     confidence: DayConfidence

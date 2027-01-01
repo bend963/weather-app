@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
+from weather_api.forecast import snow
 from weather_api.forecast.conditions import feels_like
 from weather_api.forecast.confidence import (
     combined_agreement,
@@ -118,6 +119,7 @@ def hourly_statistics(fc: EnsembleForecast) -> list[HourlyStats]:
     t_agree = temperature_agreement(t_pct[0], t_pct[4])
     p_agree = precip_agreement(pop)
     overall = combined_agreement(t_agree, p_agree)
+    snow_hours = snow.hourly_summaries(fc.precip_mm, _snow_factors(fc), crossed=fc.from_percentiles)
 
     rows: list[HourlyStats] = []
     for i, valid_time in enumerate(fc.valid_times):
@@ -149,6 +151,7 @@ def hourly_statistics(fc: EnsembleForecast) -> list[HourlyStats]:
                     "precip_exceedance": {k: _r(v[i]) for k, v in exceed.items()},
                     "temperature_agreement": _r(t_agree[i]),
                     "precip_agreement": _r(p_agree[i]),
+                    "snow": snow_hours[i],
                 },
             )
         )
@@ -161,6 +164,7 @@ def daily_statistics(fc: EnsembleForecast, timezone: str) -> list[DailyStats]:
     local_hours = np.array([t.astimezone(tz).hour for t in fc.valid_times])
     speed, _ = wind_speed_and_direction(fc.wind_u_mps, fc.wind_v_mps)
     apparent = _feels_like(fc.temperature_c, fc.dewpoint_c, speed)
+    snow_factors = _snow_factors(fc)
 
     rows: list[DailyStats] = []
     for day in sorted(set(local_dates)):
@@ -179,6 +183,15 @@ def daily_statistics(fc: EnsembleForecast, timezone: str) -> list[DailyStats]:
         p = np.percentile(totals, PERCENTILES)
         w = np.percentile(wind_max, PERCENTILES)
         pop = float((totals > POP_THRESHOLD_MM).mean())
+
+        day_snow = snow.scenario_totals(
+            fc.precip_mm[:, mask],
+            snow.Factors(
+                fraction=snow_factors.fraction[:, mask],
+                depth_per_mm=snow_factors.depth_per_mm[:, mask],
+            ),
+            crossed=fc.from_percentiles,
+        ).summary()
 
         daytime = mask & (local_hours >= 8) & (local_hours <= 18)
         cloud_mask = daytime if daytime.any() else mask
@@ -218,6 +231,7 @@ def daily_statistics(fc: EnsembleForecast, timezone: str) -> list[DailyStats]:
                         k: _r(v) for k, v in exceedance_probabilities(totals).items()
                     },
                     "daytime_cloud_cover_p50": _r(daytime_cloud),
+                    "snow": day_snow,
                     # A coarse histogram of members' highs for the advanced drawer.
                     "high_distribution_c": _histogram(highs),
                     # Every member's own high and low, in member order, so a member
@@ -232,6 +246,10 @@ def daily_statistics(fc: EnsembleForecast, timezone: str) -> list[DailyStats]:
             )
         )
     return rows
+
+
+def _snow_factors(fc: EnsembleForecast) -> snow.Factors:
+    return snow.factors(fc.temperature_c, fc.dewpoint_c)
 
 
 def _source(fc: EnsembleForecast) -> dict[str, Any]:

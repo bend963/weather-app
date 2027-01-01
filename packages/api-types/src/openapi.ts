@@ -280,6 +280,7 @@ export interface components {
             } | null;
             /** Precip Probability */
             precip_probability: number | null;
+            snowfall?: components["schemas"]["Snowfall"] | null;
             wind_max: components["schemas"]["Spread"];
         };
         /** DayConfidence */
@@ -430,6 +431,7 @@ export interface components {
             } | null;
             /** Precip Probability */
             precip_probability: number | null;
+            snowfall?: components["schemas"]["Snowfall"] | null;
             temperature: components["schemas"]["Range"];
             /**
              * Time
@@ -610,6 +612,46 @@ export interface components {
             p50: number | null;
             /** P90 */
             p90: number | null;
+        };
+        /**
+         * Snowfall
+         * @description Snow depth worked out from the liquid forecast (forecast/snow.py).
+         *
+         *     Amounts are snow depth in inches when precipitation is in inches, else
+         *     centimeters. Chances are shares of the forecast's scenarios: snow is at
+         *     least 0.1 in of snow, rain at least 0.01 in of rain, dry under 0.01 in of
+         *     either. A mixed scenario counts as both snow and rain.
+         */
+        Snowfall: {
+            /** Chance */
+            chance: number | null;
+            /** Chance 1In */
+            chance_1in: number | null;
+            /** Dry Chance */
+            dry_chance: number | null;
+            /** Mean */
+            mean: number | null;
+            /** Mix Chance */
+            mix_chance: number | null;
+            /** P10 */
+            p10: number | null;
+            /** P25 */
+            p25: number | null;
+            /** P50 */
+            p50: number | null;
+            /** P75 */
+            p75: number | null;
+            /** P90 */
+            p90: number | null;
+            /** Rain Chance */
+            rain_chance: number | null;
+            /** Snow Share */
+            snow_share: number | null;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "in" | "cm";
         };
         /** Spread */
         Spread: {
