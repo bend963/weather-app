@@ -54,6 +54,20 @@ def test_new_location_gets_a_forecast(client):
         assert len(day[field]) == TEST_PROVIDER.members
     assert sum(day["member_precip"]) / len(day["member_precip"]) >= 0
 
+    # Times of day for the day drawer: 8 AM, noon, 4 PM, 8 PM local.
+    periods = day["periods"]
+    assert [p["time"][11:16] for p in periods] == ["08:00", "12:00", "16:00", "20:00"]
+    noon = periods[1]
+    assert noon["time"] == f"{day['date']}T12:00:00-04:00"
+    assert noon["rain_start"] == f"{day['date']}T10:00:00-04:00"
+    assert noon["rain_end"] == f"{day['date']}T14:00:00-04:00"
+    assert 0 <= noon["humidity"] <= 100
+    assert noon["dewpoint"] <= noon["temperature"] + 0.5
+    assert noon["precip_median"] >= 0
+    assert noon["condition"]["label"]
+    # The run starts at 8 PM the evening before, so today has all four.
+    assert len(daily[0]["periods"]) == 4
+
     assert body["rain_outlook"]["summary"]
     assert body["summary"]["members"] == TEST_PROVIDER.members
 

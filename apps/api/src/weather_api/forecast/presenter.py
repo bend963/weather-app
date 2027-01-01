@@ -39,6 +39,11 @@ RAIN_OUTLOOK_HOURS = 7 * 24
 # long range. The icon uses the chance of at least this much over the day.
 DAILY_ICON_RAIN_MM = 0.05 * 25.4
 
+# The day drawer's times of day (local hours). Each also owns the four-hour
+# block around it for its rain total: 6-10 AM, 10 AM-2 PM, 2-6 PM, 6-10 PM.
+DAY_PERIOD_HOURS = (8, 12, 16, 20)
+DAY_PERIOD_BLOCK_HOURS = 4
+
 
 def daily_icon_rain_chance(
     member_precip_mm: list[float] | None, fallback: float | None
@@ -135,7 +140,66 @@ class ForecastPresenter:
         )
         return schemas.Condition(code=c.code, label=c.label)
 
-    def daily(self, d: DailyPoint) -> schemas.DailyForecast:
+    def day_periods(self, forecast: GridForecast) -> dict[date, list[schemas.DayPeriod]]:
+        """8 AM, noon, 4 PM and 8 PM snapshots for every local day the forecast covers."""
+        by_time = {h.forecast_time: h for h in forecast.hourly}
+        if not by_time:
+            return {}
+        first, last = min(by_time), max(by_time)
+        days = sorted({self.local(t).date() for t in by_time})
+        out: dict[date, list[schemas.DayPeriod]] = {}
+        half = timedelta(hours=DAY_PERIOD_BLOCK_HOURS / 2)
+        for day in days:
+            periods = []
+            for hour in DAY_PERIOD_HOURS:
+                at = datetime.combine(day, datetime.min.time(), self.tz) + timedelta(hours=hour)
+                h = by_time.get(at)  # aware datetimes hash by instant
+                if h is None:
+                    continue
+                block_start, block_end = at - half, at + half
+                if block_start < first - timedelta(hours=1) or block_end > last:
+                    continue
+                # Each hourly value is the hour ending at forecast_time.
+                block = [p for t, p in by_time.items() if block_start < t <= block_end]
+                periods.append(self._day_period(h, at, block_start, block_end, block))
+            if periods:
+                out[day] = periods
+        return out
+
+    def _day_period(
+        self,
+        h: HourlyPoint,
+        at: datetime,
+        block_start: datetime,
+        block_end: datetime,
+        block: list[HourlyPoint],
+    ) -> schemas.DayPeriod:
+        humidity = (
+            round(relative_humidity(h.temperature_p50_c, h.dewpoint_p50_c))
+            if h.dewpoint_p50_c is not None
+            else None
+        )
+        # The median of the block's total. WeatherNext's spread paths move
+        # through the same percentile every hour, so the median path's total
+        # is the sum of the hourly medians.
+        medians = [p.precip_p50_mm for p in block if p.precip_p50_mm is not None]
+        pops = [p.precip_probability for p in block if p.precip_probability is not None]
+        return schemas.DayPeriod(
+            time=self.local(at),
+            temperature=self.t(h.temperature_p50_c),
+            dewpoint=self.t(h.dewpoint_p50_c),
+            humidity=humidity,
+            cloud_cover=h.cloud_cover_p50,
+            precip_median=self.mm(sum(medians)) if medians else None,
+            precip_probability=max(pops) if pops else None,
+            rain_start=self.local(block_start),
+            rain_end=self.local(block_end),
+            condition=self._hour_condition(h),
+        )
+
+    def daily(
+        self, d: DailyPoint, periods: list[schemas.DayPeriod] | None = None
+    ) -> schemas.DailyForecast:
         raw = d.raw_summary
         c = sky_condition(
             cloud_cover=raw.get("daytime_cloud_cover_p50"),
@@ -179,6 +243,7 @@ class ForecastPresenter:
             hours_covered=raw.get("hours_covered"),
             members=raw.get("members"),
             from_percentiles=bool(raw.get("from_percentiles")),
+            periods=periods or [],
         )
 
     def _members_precip(self, values_mm: list[float] | None) -> list[float] | None:

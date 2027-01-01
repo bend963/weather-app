@@ -24,6 +24,7 @@ export type ModelRun = Schemas["ModelRun"];
 export type CurrentConditions = Schemas["CurrentConditions"];
 export type HourlyForecast = Schemas["HourlyForecast"];
 export type DailyForecast = Schemas["DailyForecast"];
+export type DayPeriod = Schemas["DayPeriod"];
 export type DayConfidence = Schemas["DayConfidence"];
 export type Confidence = Schemas["Confidence"];
 export type Condition = Schemas["Condition"];

@@ -188,6 +188,22 @@ class Distribution(BaseModel):
     counts: list[int]
 
 
+class DayPeriod(BaseModel):
+    """One time of day in a day's detail view (8 AM, noon, 4 PM, 8 PM)."""
+
+    time: datetime
+    temperature: float | None
+    dewpoint: float | None
+    humidity: int | None
+    cloud_cover: float | None
+    # Median rain over the block the time sits in (rain_start to rain_end).
+    precip_median: float | None
+    precip_probability: float | None
+    rain_start: datetime
+    rain_end: datetime
+    condition: Condition
+
+
 class DailyForecast(BaseModel):
     date: date
     high: Range
@@ -213,6 +229,8 @@ class DailyForecast(BaseModel):
     # True when the source published percentiles, not members (WeatherNext 3):
     # the member_* lists are then spread paths through those percentiles.
     from_percentiles: bool = False
+    # Snapshots at 8 AM, noon, 4 PM and 8 PM local, where the forecast reaches them.
+    periods: list[DayPeriod] = Field(default_factory=list)
 
 
 class RainWindow(BaseModel):
