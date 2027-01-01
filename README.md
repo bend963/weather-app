@@ -5,13 +5,15 @@ single number, it shows the most likely value, the likely range, the chance and
 amount of rain, and how much the forecast's ensemble members agree, in plain
 language. Every model run is kept, so you can see how a forecast evolved.
 
-Forecast data will come from Google DeepMind **WeatherNext**. Until access is
-granted, a deterministic **mock ensemble provider** drives the entire app, so
-everything works locally with no Google credentials.
+Forecast data comes from Google DeepMind **WeatherNext 3** (BigQuery). A
+deterministic **mock ensemble provider** drives the app locally with no Google
+credentials, and NOAA GEFS is available as a free real-data alternative.
 
-**Status:** Milestones 1–3 of the v1 spec (skeleton, locations, mock weather)
-plus a working dashboard, history page, tests, Docker, CI and deploy config.
-WeatherNext (M5) and NWS alerts (M6) are next; see [docs/roadmap.md](docs/roadmap.md).
+**Status:** live at https://weather.shadowmountainco.com on WeatherNext 3,
+hosted on a shared VM (see [hosting/README.md](hosting/README.md)).
+**New here, human or AI agent? Start with [AGENTS.md](AGENTS.md)** and
+[docs/handoff/](docs/handoff/), which hold the project summary, design
+decisions, operations runbook and open items.
 
 ---
 
@@ -118,6 +120,10 @@ All are listed in [`.env.example`](.env.example). Nothing secret is committed.
 
 ## Deployment
 
+The live site runs on a single VM; see [hosting/README.md](hosting/README.md)
+and [docs/handoff/operations.md](docs/handoff/operations.md). The Vercel +
+Cloud Run path below is the original design and still works, but is not in use.
+
 **Web on Vercel.** Import the GitHub repo in Vercel and set *Root Directory* to
 `apps/web` (`apps/web/vercel.json` installs from the monorepo root). Set
 `API_ORIGIN` to the Cloud Run API URL. Every push to `main` deploys; pull
@@ -162,10 +168,9 @@ a provider never touches the database or the API.
   takes about 1.5 minutes to download, and runs show up 6–8 hours after their
   nominal time. Set `INGESTION_BACKFILL_RUNS` low (2 or 3) so a new location
   doesn't wait on eight downloads.
-* **`weathernext`**: the interface and configuration are in place;
-  the BigQuery queries are TODOs until dataset access lets us inspect the real
-  schema (deliberately not guessed). See [docs/weathernext.md](docs/weathernext.md).
-  Switching is `FORECAST_PROVIDER=weathernext`; no frontend change is needed.
+* **`weathernext`**: Google DeepMind WeatherNext 3 from BigQuery (what the live
+  site runs). The table publishes percentiles, which become 41 spread paths.
+  See [docs/weathernext.md](docs/weathernext.md).
 
 ## Data model: saved location ≠ weather grid point
 

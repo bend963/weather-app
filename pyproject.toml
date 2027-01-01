@@ -26,7 +26,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["*.md"]
+extend-exclude = ["*.md", "tools/preview"]  # historical scripts, kept as they ran
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]

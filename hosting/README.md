@@ -19,6 +19,7 @@ Memory cap 768 MB for the site and API together.
 
 Keys (names only; values go in `gs://stock-picker-511413-data/secrets/apps/weather.env`):
 
-- none needed today (mock forecasts).
-- For WeatherNext later: `FORECAST_PROVIDER=weathernext`, `GOOGLE_CLOUD_PROJECT`,
-  `WEATHERNEXT_BIGQUERY_DATASET`, and BigQuery read access for the server's service account.
+- `FORECAST_PROVIDER=weathernext`, `GOOGLE_CLOUD_PROJECT`, `WEATHERNEXT_BIGQUERY_DATASET`,
+  `WEATHERNEXT_SA_KEY` (live since 2026-10-30). Don't overwrite this file when deploying.
+
+Step-by-step deploy and rollback: [docs/handoff/operations.md](../docs/handoff/operations.md).
